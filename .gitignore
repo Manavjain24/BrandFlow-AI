@@ -12,3 +12,6 @@ api/.venv/
 # Environment files — secrets never enter git (SEC-7).
 # The committed *.env.example files document every variable.
 api/.env
+
+# Local development database (SQLite)
+api/dev.db
