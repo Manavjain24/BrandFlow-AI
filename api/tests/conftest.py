@@ -8,9 +8,18 @@ from collections.abc import Generator
 
 import pytest
 from fastapi.testclient import TestClient
-from sqlalchemy import create_engine
+from sqlalchemy import Engine, create_engine, event
 from sqlalchemy.orm import Session, sessionmaker
 from sqlalchemy.pool import StaticPool
+
+
+@event.listens_for(Engine, "connect")
+def _enable_sqlite_fk(dbapi_connection, _record) -> None:  # noqa: ANN001
+    """SQLite ignores foreign keys unless asked; enable so cascades/RESTRICT
+    behave like PostgreSQL in tests."""
+    cursor = dbapi_connection.cursor()
+    cursor.execute("PRAGMA foreign_keys=ON")
+    cursor.close()
 
 import app.models  # noqa: F401 — populate Base.metadata
 from app.db.base import Base

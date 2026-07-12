@@ -10,8 +10,9 @@ Content approval workflows for marketing teams: centralized feedback, trend dead
 |---|---|
 | M0 — Requirements, planning, architecture, database design | ✅ Approved |
 | M1 — Project setup | ✅ Approved |
-| M2 — Authentication (signup, login, JWT + rotating refresh cookie, forgot password, rate limiting) | 🔍 In review |
-| M3–M13 | ⏳ Gated, in order (see [plan.md](plan.md)) |
+| M2 — Authentication (signup, login, JWT + rotating refresh cookie, forgot password, rate limiting) | ✅ Approved |
+| M3 — Database (full domain schema, migrations, demo seed) | 🔍 In review |
+| M4–M13 | ⏳ Gated, in order (see [plan.md](plan.md)) |
 
 ## Documentation
 
@@ -45,10 +46,23 @@ python -m venv .venv
 .venv\Scripts\activate          # Windows · macOS/Linux: source .venv/bin/activate
 pip install -r requirements-dev.txt
 copy .env.example .env          # macOS/Linux: cp .env.example .env
+alembic upgrade head            # create the schema (SQLite dev.db by default)
+python -m app.db.seed           # optional: load the demo brand + users
 uvicorn app.main:app --reload --port 8000
 ```
 
 API docs: http://localhost:8000/docs · Health: http://localhost:8000/health
+
+**Demo accounts** (after seeding) — all share password `demo-pass-123`:
+
+| Email | Role |
+|---|---|
+| `admin@brandflow.demo` | Admin |
+| `manager@brandflow.demo` | Manager |
+| `creator@brandflow.demo` | Creator |
+
+The seed creates one fully-profiled brand ("Lumen Coffee Co.") with content across
+every type and status and realistic approval histories. It is idempotent.
 
 ### Web (terminal 2)
 
