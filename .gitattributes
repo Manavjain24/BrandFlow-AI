@@ -1,0 +1,6 @@
+# Normalize line endings: LF in the repository, native in working copies where safe.
+* text=auto eol=lf
+*.png binary
+*.jpg binary
+*.ico binary
+*.woff2 binary

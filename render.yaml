@@ -1,0 +1,21 @@
+# Render blueprint for the BrandFlow API.
+# Frontend deploys to Vercel (root directory: web/); database is Supabase.
+# M3 adds a preDeployCommand running `alembic upgrade head`.
+services:
+  - type: web
+    name: brandflow-api
+    runtime: python
+    rootDir: api
+    plan: free
+    buildCommand: pip install -r requirements.txt
+    startCommand: uvicorn app.main:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /health
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.13.4
+      - key: ENVIRONMENT
+        value: production
+      - key: DATABASE_URL
+        sync: false # set in Render dashboard from Supabase (SEC-7)
+      - key: CORS_ORIGINS
+        sync: false # the Vercel production URL

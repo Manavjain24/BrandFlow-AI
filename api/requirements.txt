@@ -1,0 +1,7 @@
+# Runtime dependencies (dev tooling lives in requirements-dev.txt)
+fastapi>=0.120
+uvicorn[standard]>=0.34
+sqlalchemy>=2.0.43
+alembic>=1.16
+pydantic-settings>=2.10
+psycopg[binary]>=3.2.10
