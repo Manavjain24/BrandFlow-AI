@@ -1,10 +1,20 @@
+import logging
+
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
+from slowapi.errors import RateLimitExceeded
 
 from app.api.v1.router import api_router
+from app.core.errors import register_error_handlers
+from app.core.rate_limit import limiter
 from app.core.settings import settings
 
-APP_VERSION = "0.1.0"
+# Application loggers (e.g. the console email provider) must be visible;
+# uvicorn only configures its own loggers.
+logging.basicConfig(level=logging.INFO)
+
+APP_VERSION = "0.2.0"
 
 app = FastAPI(
     title="BrandFlow AI API",
@@ -13,6 +23,8 @@ app = FastAPI(
     redoc_url=None,
 )
 
+app.state.limiter = limiter
+
 app.add_middleware(
     CORSMiddleware,
     allow_origins=settings.cors_origins_list,
@@ -20,6 +32,22 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+
+register_error_handlers(app)
+
+
+@app.exception_handler(RateLimitExceeded)
+async def handle_rate_limit(request, exc: RateLimitExceeded) -> JSONResponse:  # noqa: ANN001
+    return JSONResponse(
+        status_code=429,
+        content={
+            "error": {
+                "code": "rate_limited",
+                "message": "Too many requests; please try again shortly",
+                "details": {"limit": str(exc.detail)},
+            }
+        },
+    )
 
 
 @app.get("/health", tags=["health"])

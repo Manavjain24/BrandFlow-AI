@@ -160,7 +160,7 @@ P1 slow approvals · P2 manager bottlenecks · P3 trend content expires · P4 fr
 
 | ID | Requirement | Trace |
 |---|---|---|
-| SEC-1 | Passwords hashed with bcrypt (via passlib); never logged or returned. | SECURITY: Password Hashing |
+| SEC-1 | Passwords hashed with bcrypt (the `bcrypt` library directly — passlib is unmaintained and incompatible with bcrypt ≥ 4.1); never logged or returned. | SECURITY: Password Hashing |
 | SEC-2 | JWT access tokens ≤15 min expiry, HS256 with strong secret from env; refresh tokens rotating, stored hashed, revocable, in httpOnly Secure SameSite=strict cookies. | SECURITY: JWT |
 | SEC-3 | Rate limiting on auth endpoints (login, signup, forgot-password) and AI review trigger. | SECURITY: Rate Limiting |
 | SEC-4 | All input validated at both edges: Zod (client) and Pydantic (server); server is authoritative. | SECURITY: Validation |

@@ -9,8 +9,9 @@ Content approval workflows for marketing teams: centralized feedback, trend dead
 | Milestone | State |
 |---|---|
 | M0 — Requirements, planning, architecture, database design | ✅ Approved |
-| M1 — Project setup (this skeleton) | 🔍 In review |
-| M2–M13 | ⏳ Gated, in order (see [plan.md](plan.md)) |
+| M1 — Project setup | ✅ Approved |
+| M2 — Authentication (signup, login, JWT + rotating refresh cookie, forgot password, rate limiting) | 🔍 In review |
+| M3–M13 | ⏳ Gated, in order (see [plan.md](plan.md)) |
 
 ## Documentation
 

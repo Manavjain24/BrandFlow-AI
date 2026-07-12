@@ -1,5 +1,7 @@
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
+_DEV_JWT_SECRET = "dev-only-secret-change-me-not-for-production-use"
+
 
 class Settings(BaseSettings):
     """Application configuration, loaded from environment variables (SEC-7).
@@ -10,8 +12,23 @@ class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_file=".env", env_file_encoding="utf-8", extra="ignore")
 
     environment: str = "development"
-    database_url: str = ""
+    database_url: str = "sqlite:///./dev.db"
     cors_origins: str = "http://localhost:3000"
+    # Public URL of the web app — used to build password-reset links.
+    frontend_url: str = "http://localhost:3000"
+
+    # Auth (SEC-2)
+    jwt_secret: str = _DEV_JWT_SECRET
+    access_token_expire_minutes: int = 15
+    refresh_token_expire_days: int = 14
+    password_reset_expire_minutes: int = 30
+    refresh_cookie_name: str = "brandflow_refresh"
+    # Non-sensitive marker cookie (path=/) so the Next.js middleware can do
+    # UX-level redirects; authorization truth always lives on the API.
+    session_marker_cookie_name: str = "brandflow_session"
+
+    # SEC-3 — disabled only inside unit tests that aren't exercising limits.
+    rate_limit_enabled: bool = True
 
     @property
     def cors_origins_list(self) -> list[str]:
@@ -21,5 +38,11 @@ class Settings(BaseSettings):
     def is_production(self) -> bool:
         return self.environment == "production"
 
+    def validate_production_secrets(self) -> None:
+        """Refuse to boot production with the development JWT secret (SEC-7)."""
+        if self.is_production and self.jwt_secret == _DEV_JWT_SECRET:
+            raise RuntimeError("JWT_SECRET must be set to a strong value in production")
+
 
 settings = Settings()
+settings.validate_production_secrets()

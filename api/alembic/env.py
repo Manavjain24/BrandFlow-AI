@@ -18,11 +18,10 @@ if settings.database_url:
 if config.config_file_name is not None:
     fileConfig(config.config_file_name)
 
-# M3 replaces this with the SQLAlchemy declarative Base metadata
-# so autogenerate can diff the models:
-# from app.models.base import Base
-# target_metadata = Base.metadata
-target_metadata = None
+import app.models  # noqa: E402, F401 — imported for metadata side effects
+from app.db.base import Base  # noqa: E402
+
+target_metadata = Base.metadata
 
 # other values from the config, defined by the needs of env.py,
 # can be acquired:
@@ -69,7 +68,11 @@ def run_migrations_online() -> None:
 
     with connectable.connect() as connection:
         context.configure(
-            connection=connection, target_metadata=target_metadata
+            connection=connection,
+            target_metadata=target_metadata,
+            # SQLite (local dev/tests) cannot ALTER in place; batch mode
+            # recreates tables instead. No effect on PostgreSQL.
+            render_as_batch=connection.dialect.name == "sqlite",
         )
 
         with context.begin_transaction():
