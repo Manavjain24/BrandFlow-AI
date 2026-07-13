@@ -7,11 +7,13 @@ const SESSION_MARKER = "brandflow_session";
 
 const AUTH_PAGES = ["/login", "/signup", "/forgot-password", "/reset-password"];
 
+const PROTECTED_PREFIXES = ["/dashboard", "/b/", "/brands"];
+
 export function proxy(request: NextRequest) {
   const hasSession = request.cookies.has(SESSION_MARKER);
   const { pathname } = request.nextUrl;
 
-  if (pathname.startsWith("/dashboard") && !hasSession) {
+  if (!hasSession && PROTECTED_PREFIXES.some((prefix) => pathname.startsWith(prefix))) {
     const loginUrl = new URL("/login", request.url);
     loginUrl.searchParams.set("next", pathname);
     return NextResponse.redirect(loginUrl);
@@ -25,5 +27,13 @@ export function proxy(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/dashboard/:path*", "/login", "/signup", "/forgot-password", "/reset-password"],
+  matcher: [
+    "/dashboard/:path*",
+    "/b/:path*",
+    "/brands/:path*",
+    "/login",
+    "/signup",
+    "/forgot-password",
+    "/reset-password",
+  ],
 };

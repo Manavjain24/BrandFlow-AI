@@ -19,6 +19,7 @@ from app.core.security import (
 from app.core.settings import settings
 from app.models import PasswordResetToken, RefreshToken, User
 from app.schemas.auth import SignupRequest
+from app.services import member_service
 from app.services.email import EmailPort
 
 
@@ -40,6 +41,8 @@ def signup(db: Session, data: SignupRequest) -> User:
     user = User(email=email, password_hash=hash_password(data.password), name=data.name.strip())
     db.add(user)
     db.flush()
+    # Brands that invited this email before the account existed (FR-BRAND-4).
+    member_service.accept_pending_invitations(db, user)
     return user
 
 

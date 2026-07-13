@@ -100,6 +100,7 @@ async function request<T>(path: string, options: RequestOptions = {}): Promise<T
 
   if (!response.ok) throw await toApiError(response);
 
+  if (response.status === 204) return undefined as T;
   return (await response.json()) as T;
 }
 
@@ -109,4 +110,12 @@ export function getJson<T>(path: string): Promise<T> {
 
 export function postJson<T>(path: string, body?: unknown, options?: RequestOptions): Promise<T> {
   return request<T>(path, { ...options, method: "POST", body });
+}
+
+export function patchJson<T>(path: string, body: unknown): Promise<T> {
+  return request<T>(path, { method: "PATCH", body });
+}
+
+export async function deleteRequest(path: string): Promise<void> {
+  await request<unknown>(path, { method: "DELETE" });
 }

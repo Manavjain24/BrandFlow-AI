@@ -3,9 +3,12 @@
 import { useRouter } from "next/navigation";
 import { useEffect, type ReactNode } from "react";
 
+import Link from "next/link";
+
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useAuth, useLogout } from "@/features/auth";
+import { BrandSwitcher } from "@/features/brand";
 
 /**
  * Authenticated shell (FR-AUTH-3). The middleware already redirects
@@ -33,7 +36,12 @@ export default function AppLayout({ children }: { children: ReactNode }) {
   return (
     <div className="flex min-h-full flex-1 flex-col">
       <header className="flex items-center justify-between border-b px-6 py-3">
-        <span className="font-semibold">BrandFlow AI</span>
+        <div className="flex items-center gap-4">
+          <Link href="/dashboard" className="font-semibold">
+            BrandFlow AI
+          </Link>
+          <BrandSwitcher />
+        </div>
         <div className="flex items-center gap-3">
           <span className="text-sm text-muted-foreground">{user?.name}</span>
           <Button

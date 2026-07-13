@@ -14,6 +14,14 @@ class BrandRole(StrEnum):
     CREATOR = "creator"
 
 
+# Permission ordering for require_brand_role (requirements.md §3.9).
+ROLE_RANK: dict[str, int] = {
+    BrandRole.CREATOR.value: 0,
+    BrandRole.MANAGER.value: 1,
+    BrandRole.ADMIN.value: 2,
+}
+
+
 class InvitationStatus(StrEnum):
     PENDING = "pending"
     ACCEPTED = "accepted"

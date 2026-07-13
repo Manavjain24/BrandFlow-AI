@@ -1,51 +1,49 @@
 "use client";
 
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { useAuth } from "@/features/auth";
+import { useRouter } from "next/navigation";
+import { useEffect } from "react";
 
-export default function DashboardPage() {
+import { Skeleton } from "@/components/ui/skeleton";
+import { useAuth } from "@/features/auth";
+import { lastBrandId, useMyBrands } from "@/features/brand";
+
+/**
+ * Brand resolver (FR-BRAND-5): sends the user to their last-used brand,
+ * their first brand, or onboarding when they have none.
+ */
+export default function DashboardResolverPage() {
+  const { data: brands, isPending, isError, refetch } = useMyBrands();
   const { user } = useAuth();
+  const router = useRouter();
+
+  useEffect(() => {
+    if (!brands || !user) return;
+    if (brands.length === 0) {
+      router.replace("/brands/new");
+      return;
+    }
+    const stored = lastBrandId(user.id);
+    const target = brands.find((brand) => brand.id === stored) ?? brands[0];
+    router.replace(`/b/${target.id}/dashboard`);
+  }, [brands, user, router]);
+
+  if (isError) {
+    return (
+      <main className="flex flex-1 items-center justify-center p-6">
+        <p role="alert" className="text-sm text-destructive">
+          Could not load your brands.{" "}
+          <button className="underline" onClick={() => refetch()}>
+            Retry
+          </button>
+        </p>
+      </main>
+    );
+  }
 
   return (
-    <main className="flex flex-1 flex-col gap-6 p-6">
-      <div>
-        <h1 className="text-2xl font-semibold tracking-tight">
-          Welcome{user ? `, ${user.name}` : ""}
-        </h1>
-        <p className="text-sm text-muted-foreground">
-          Your content workspace. Brands, content, and approvals arrive in the next milestones.
-        </p>
-      </div>
-
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-        <Card>
-          <CardHeader>
-            <CardTitle className="text-base">Brand workspace</CardTitle>
-            <CardDescription>Coming in M4</CardDescription>
-          </CardHeader>
-          <CardContent className="text-sm text-muted-foreground">
-            Define your brand&apos;s voice, audience, and guardrails.
-          </CardContent>
-        </Card>
-        <Card>
-          <CardHeader>
-            <CardTitle className="text-base">Content</CardTitle>
-            <CardDescription>Coming in M5</CardDescription>
-          </CardHeader>
-          <CardContent className="text-sm text-muted-foreground">
-            Draft, assign, and manage every piece in one place.
-          </CardContent>
-        </Card>
-        <Card>
-          <CardHeader>
-            <CardTitle className="text-base">Approvals</CardTitle>
-            <CardDescription>Coming in M6</CardDescription>
-          </CardHeader>
-          <CardContent className="text-sm text-muted-foreground">
-            One queue, full history, no more chat-thread feedback.
-          </CardContent>
-        </Card>
-      </div>
+    <main className="flex flex-1 flex-col gap-4 p-6" aria-busy={isPending}>
+      <Skeleton className="h-8 w-64" />
+      <Skeleton className="h-40 w-full" />
     </main>
   );
 }
