@@ -27,7 +27,7 @@ from app.schemas.content import (
     ContentUpdateRequest,
     _validate_trend_expiry,
 )
-from app.services import activity
+from app.services import activity, state_machine
 from app.services.storage import (
     ALLOWED_IMAGE_TYPES,
     StoragePort,
@@ -138,6 +138,14 @@ def to_detail(db: Session, content: ContentItem, membership: BrandMember) -> Con
         ],
         can_edit=can_edit(content, membership),
         can_delete=can_delete(content, membership),
+        available_transitions=[
+            ContentStatus(target)
+            for target in state_machine.available_targets(
+                content.status,
+                membership.role,
+                is_author=content.created_by == membership.user_id,
+            )
+        ],
     )
 
 

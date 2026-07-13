@@ -83,6 +83,7 @@ class ContentDetailResponse(ContentSummaryResponse):
     # What the requesting user may do right now (drives UI affordances).
     can_edit: bool
     can_delete: bool
+    available_transitions: list[ContentStatus]
 
 
 class ContentListResponse(BaseModel):

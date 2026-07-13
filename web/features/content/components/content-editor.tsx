@@ -20,7 +20,11 @@ import {
   useUploadAttachment,
 } from "../hooks";
 import { contentFormSchema, expiryToIso, isoToLocal, type ContentFormInput } from "../schemas";
-import { StatusBadge, TypeBadge } from "./badges";
+import { TypeBadge } from "./badges";
+import { CommentsPanel } from "./comments-panel";
+import { HistoryPanel } from "./history-panel";
+import { VersionsPanel } from "./versions-panel";
+import { WorkflowCard } from "./workflow-card";
 
 const selectClass =
   "h-9 rounded-md border border-input bg-background px-2 text-sm focus-visible:outline-2";
@@ -92,6 +96,7 @@ export function ContentEditor({ brandId, content }: { brandId: string; content: 
 
   return (
     <div className="grid gap-6 lg:grid-cols-[1fr_320px]">
+      <div className="flex flex-col gap-6">
       <form noValidate className="flex flex-col gap-4" onBlur={onFormBlur} onSubmit={save}>
         <fieldset disabled={readOnly || update.isPending} className="flex flex-col gap-4">
           <div className="flex flex-col gap-1.5">
@@ -171,19 +176,14 @@ export function ContentEditor({ brandId, content }: { brandId: string; content: 
         </fieldset>
       </form>
 
+      <CommentsPanel contentId={content.id} />
+      </div>
+
       <aside className="flex flex-col gap-4">
-        <Card>
-          <CardHeader>
-            <CardTitle className="text-sm">Status</CardTitle>
-          </CardHeader>
-          <CardContent className="flex flex-wrap items-center gap-2">
-            <StatusBadge status={content.status} />
-            <TypeBadge type={content.content_type} />
-            <p className="w-full text-xs text-muted-foreground">
-              By {content.author_name} · workflow actions arrive in M6.
-            </p>
-          </CardContent>
-        </Card>
+        <WorkflowCard brandId={brandId} content={content} />
+        <p className="px-1 text-xs text-muted-foreground">
+          <TypeBadge type={content.content_type} /> · by {content.author_name}
+        </p>
 
         <Card>
           <CardHeader>
@@ -289,6 +289,9 @@ export function ContentEditor({ brandId, content }: { brandId: string; content: 
             ) : null}
           </CardContent>
         </Card>
+
+        <HistoryPanel contentId={content.id} />
+        <VersionsPanel contentId={content.id} />
 
         {content.can_delete ? (
           <Button

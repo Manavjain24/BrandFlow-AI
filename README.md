@@ -13,8 +13,9 @@ Content approval workflows for marketing teams: centralized feedback, trend dead
 | M2 — Authentication (signup, login, JWT + rotating refresh cookie, forgot password, rate limiting) | ✅ Approved |
 | M3 — Database (full domain schema, migrations, demo seed) | ✅ Approved |
 | M4 — Brand workspace (profile, members & roles, invitations, switcher) | ✅ Approved |
-| M5 — Content CRUD (editor with autosave, media, assignment, filtered list) | 🔍 In review |
-| M6–M13 | ⏳ Gated, in order (see [plan.md](plan.md)) |
+| M5 — Content CRUD (editor with autosave, media, assignment, filtered list) | ✅ Approved |
+| M6 — Approval workflow (state machine, versions, history, comments) | 🔍 In review |
+| M7–M13 | ⏳ Gated, in order (see [plan.md](plan.md)) |
 
 ## Documentation
 

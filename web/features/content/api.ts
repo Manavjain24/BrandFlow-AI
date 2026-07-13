@@ -45,6 +45,43 @@ export interface ContentDetail extends ContentSummary {
   attachments: Attachment[];
   can_edit: boolean;
   can_delete: boolean;
+  available_transitions: ContentStatus[];
+}
+
+export interface ApprovalEvent {
+  id: number;
+  actor_name: string;
+  from_status: ContentStatus;
+  to_status: ContentStatus;
+  note: string | null;
+  created_at: string;
+}
+
+export interface VersionSummary {
+  id: string;
+  version_number: number;
+  title: string;
+  created_by_name: string;
+  created_at: string;
+}
+
+export interface VersionDetail extends VersionSummary {
+  body: string;
+  attachments_manifest: { file_name: string }[];
+}
+
+export interface Comment {
+  id: string;
+  author_id: string;
+  author_name: string;
+  body: string;
+  created_at: string;
+}
+
+export interface TransitionPayload {
+  to_status: ContentStatus;
+  note?: string;
+  scheduled_for?: string;
 }
 
 export interface ContentList {
@@ -107,3 +144,21 @@ export function uploadAttachment(contentId: string, file: File) {
 
 export const deleteAttachment = (contentId: string, attachmentId: string) =>
   deleteRequest(`/api/v1/content/${contentId}/attachments/${attachmentId}`);
+
+export const transitionContent = (contentId: string, payload: TransitionPayload) =>
+  postJson<ContentDetail>(`/api/v1/content/${contentId}/transitions`, payload);
+
+export const fetchEvents = (contentId: string) =>
+  getJson<ApprovalEvent[]>(`/api/v1/content/${contentId}/events`);
+
+export const fetchVersions = (contentId: string) =>
+  getJson<VersionSummary[]>(`/api/v1/content/${contentId}/versions`);
+
+export const fetchVersion = (contentId: string, versionId: string) =>
+  getJson<VersionDetail>(`/api/v1/content/${contentId}/versions/${versionId}`);
+
+export const fetchComments = (contentId: string) =>
+  getJson<Comment[]>(`/api/v1/content/${contentId}/comments`);
+
+export const addComment = (contentId: string, body: string) =>
+  postJson<Comment>(`/api/v1/content/${contentId}/comments`, { body });
