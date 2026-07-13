@@ -1,0 +1,109 @@
+import { deleteRequest, getJson, patchJson, postForm, postJson, putJson } from "@/lib/api-client";
+
+export type ContentType = "evergreen" | "campaign" | "trend";
+export type ContentStatus =
+  | "draft"
+  | "in_review"
+  | "revision_requested"
+  | "approved"
+  | "scheduled"
+  | "published"
+  | "rejected";
+
+export interface Assignee {
+  user_id: string;
+  name: string;
+}
+
+export interface Attachment {
+  id: string;
+  file_name: string;
+  mime_type: string;
+  size_bytes: number;
+  url: string;
+  created_at: string;
+}
+
+export interface ContentSummary {
+  id: string;
+  title: string;
+  content_type: ContentType;
+  status: ContentStatus;
+  channel: string | null;
+  expiry_at: string | null;
+  updated_at: string;
+  created_at: string;
+  author_name: string;
+  assignees: Assignee[];
+}
+
+export interface ContentDetail extends ContentSummary {
+  body: string;
+  scheduled_for: string | null;
+  published_at: string | null;
+  created_by: string;
+  attachments: Attachment[];
+  can_edit: boolean;
+  can_delete: boolean;
+}
+
+export interface ContentList {
+  items: ContentSummary[];
+  total: number;
+  limit: number;
+  offset: number;
+}
+
+export interface ContentListFilters {
+  status?: ContentStatus;
+  type?: ContentType;
+  assignedToMe?: boolean;
+  sort?: "updated" | "created" | "expiry";
+  offset?: number;
+}
+
+export interface ContentCreatePayload {
+  title: string;
+  body?: string;
+  content_type: ContentType;
+  channel?: string | null;
+  expiry_at?: string | null;
+}
+
+export type ContentUpdatePayload = Partial<ContentCreatePayload>;
+
+const PAGE_SIZE = 20;
+
+export function fetchContentList(brandId: string, filters: ContentListFilters) {
+  const params = new URLSearchParams();
+  if (filters.status) params.set("status", filters.status);
+  if (filters.type) params.set("type", filters.type);
+  if (filters.assignedToMe) params.set("assigned_to_me", "true");
+  if (filters.sort) params.set("sort", filters.sort);
+  params.set("limit", String(PAGE_SIZE));
+  params.set("offset", String(filters.offset ?? 0));
+  return getJson<ContentList>(`/api/v1/brands/${brandId}/content?${params}`);
+}
+
+export const createContent = (brandId: string, payload: ContentCreatePayload) =>
+  postJson<ContentDetail>(`/api/v1/brands/${brandId}/content`, payload);
+
+export const fetchContent = (contentId: string) =>
+  getJson<ContentDetail>(`/api/v1/content/${contentId}`);
+
+export const updateContent = (contentId: string, payload: ContentUpdatePayload) =>
+  patchJson<ContentDetail>(`/api/v1/content/${contentId}`, payload);
+
+export const deleteContent = (contentId: string) => deleteRequest(`/api/v1/content/${contentId}`);
+
+export const setAssignees = (contentId: string, userIds: string[]) =>
+  putJson<ContentDetail>(`/api/v1/content/${contentId}/assignees`, { user_ids: userIds });
+
+export function uploadAttachment(contentId: string, file: File) {
+  const form = new FormData();
+  form.append("file", file);
+  return postForm<Attachment>(`/api/v1/content/${contentId}/attachments`, form);
+}
+
+export const deleteAttachment = (contentId: string, attachmentId: string) =>
+  deleteRequest(`/api/v1/content/${contentId}/attachments/${attachmentId}`);

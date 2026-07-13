@@ -41,10 +41,12 @@ export default function BrandDashboardPage() {
         <Card>
           <CardHeader>
             <CardTitle className="text-base">Content</CardTitle>
-            <CardDescription>Coming in M5</CardDescription>
+            <CardDescription>Drafts, assignments, and media</CardDescription>
           </CardHeader>
           <CardContent className="text-sm text-muted-foreground">
-            Draft, assign, and manage every piece in one place.
+            <Link className="underline underline-offset-4" href={`/b/${brand.id}/content`}>
+              Open the content workspace
+            </Link>
           </CardContent>
         </Card>
         <Card>

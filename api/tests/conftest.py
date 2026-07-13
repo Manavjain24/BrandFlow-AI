@@ -21,11 +21,14 @@ def _enable_sqlite_fk(dbapi_connection, _record) -> None:  # noqa: ANN001
     cursor.execute("PRAGMA foreign_keys=ON")
     cursor.close()
 
+import io
+
 import app.models  # noqa: F401 — populate Base.metadata
 from app.db.base import Base
 from app.db.session import get_db
 from app.main import app
 from app.services.email import get_email_provider
+from app.services.storage import get_storage
 
 
 class CapturingMailer:
@@ -34,6 +37,22 @@ class CapturingMailer:
 
     def send_password_reset(self, to_email: str, reset_link: str) -> None:
         self.sent.append((to_email, reset_link))
+
+
+class FakeStorage:
+    """In-memory StoragePort so tests never touch the disk."""
+
+    def __init__(self) -> None:
+        self.files: dict[str, bytes] = {}
+
+    def save(self, key: str, stream) -> None:  # noqa: ANN001
+        self.files[key] = stream.read()
+
+    def open(self, key: str) -> io.BytesIO:
+        return io.BytesIO(self.files[key])
+
+    def delete(self, key: str) -> None:
+        self.files.pop(key, None)
 
 
 @pytest.fixture()
@@ -59,7 +78,14 @@ def mailer() -> CapturingMailer:
 
 
 @pytest.fixture()
-def client(db_session: Session, mailer: CapturingMailer) -> Generator[TestClient]:
+def fake_storage() -> FakeStorage:
+    return FakeStorage()
+
+
+@pytest.fixture()
+def client(
+    db_session: Session, mailer: CapturingMailer, fake_storage: FakeStorage
+) -> Generator[TestClient]:
     def override_get_db() -> Generator[Session]:
         try:
             yield db_session
@@ -70,6 +96,7 @@ def client(db_session: Session, mailer: CapturingMailer) -> Generator[TestClient
 
     app.dependency_overrides[get_db] = override_get_db
     app.dependency_overrides[get_email_provider] = lambda: mailer
+    app.dependency_overrides[get_storage] = lambda: fake_storage
     with TestClient(app) as test_client:
         yield test_client
     app.dependency_overrides.clear()

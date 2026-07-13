@@ -15,3 +15,6 @@ api/.env
 
 # Local development database (SQLite)
 api/dev.db
+
+# Local media uploads (dev StoragePort)
+api/media/

@@ -89,7 +89,7 @@ Key mechanics:
 
 - `/api/v1` prefix; resources: `/auth/*`, `/brands`, `/brands/{id}/members|content|activity|dashboard|analytics`, `/content/{id}/transitions|comments|versions|ai-reviews|attachments`.
 - Transitions are **one endpoint**: `POST /content/{id}/transitions {to_status, note?}` — the state machine, not the router surface, is the source of truth.
-- Cursor pagination (`?cursor&limit`) on lists; filters as query params validated by Pydantic.
+- Pagination on lists: `?limit&offset` with a `total` count (amended in M5 — offset is correct and simpler at MVP volumes; cursor pagination is the designated upgrade if list sizes ever make OFFSET scans measurable). Filters as query params validated by Pydantic.
 - OpenAPI auto-docs exposed in non-prod; exported as part of M13 API documentation.
 
 ## 6. Security architecture (SEC-1…8)

@@ -72,7 +72,7 @@ export function refreshSession(): Promise<boolean> {
 
 interface RequestOptions {
   method?: "GET" | "POST" | "PUT" | "PATCH" | "DELETE";
-  body?: unknown;
+  body?: unknown | FormData;
   /** Disable the 401 → refresh → retry cycle (used by auth endpoints). */
   retryOn401?: boolean;
 }
@@ -84,11 +84,13 @@ async function request<T>(path: string, options: RequestOptions = {}): Promise<T
     const headers: Record<string, string> = { Accept: "application/json" };
     const token = getAccessToken();
     if (token) headers.Authorization = `Bearer ${token}`;
-    if (body !== undefined) headers["Content-Type"] = "application/json";
+    const isForm = body instanceof FormData;
+    // FormData sets its own multipart boundary — never override it.
+    if (body !== undefined && !isForm) headers["Content-Type"] = "application/json";
     return fetch(path, {
       method,
       headers,
-      body: body !== undefined ? JSON.stringify(body) : undefined,
+      body: isForm ? body : body !== undefined ? JSON.stringify(body) : undefined,
     });
   };
 
@@ -114,6 +116,14 @@ export function postJson<T>(path: string, body?: unknown, options?: RequestOptio
 
 export function patchJson<T>(path: string, body: unknown): Promise<T> {
   return request<T>(path, { method: "PATCH", body });
+}
+
+export function putJson<T>(path: string, body: unknown): Promise<T> {
+  return request<T>(path, { method: "PUT", body });
+}
+
+export function postForm<T>(path: string, form: FormData): Promise<T> {
+  return request<T>(path, { method: "POST", body: form });
 }
 
 export async function deleteRequest(path: string): Promise<void> {

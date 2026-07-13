@@ -10,6 +10,7 @@ import { rememberBrand, useBrand } from "@/features/brand";
 
 const TABS = [
   ["dashboard", "Dashboard"],
+  ["content", "Content"],
   ["team", "Team"],
   ["settings", "Settings"],
 ] as const;

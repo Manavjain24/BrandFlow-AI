@@ -30,6 +30,11 @@ class Settings(BaseSettings):
     # SEC-3 — disabled only inside unit tests that aren't exercising limits.
     rate_limit_enabled: bool = True
 
+    # Media storage (FR-CONT-5, SEC-8). Local disk in development; the
+    # Supabase adapter replaces it at deployment (same StoragePort).
+    media_root: str = "./media"
+    media_token_expire_minutes: int = 15
+
     @property
     def cors_origins_list(self) -> list[str]:
         return [origin.strip() for origin in self.cors_origins.split(",") if origin.strip()]

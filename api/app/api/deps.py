@@ -8,7 +8,7 @@ from sqlalchemy.orm import Session
 from app.core.errors import ForbiddenError, NotFoundError, UnauthorizedError
 from app.core.security import decode_access_token
 from app.db.session import get_db
-from app.models import Brand, BrandMember, User
+from app.models import Brand, BrandMember, ContentItem, User
 from app.models.enums import ROLE_RANK, BrandRole
 
 DbSession = Annotated[Session, Depends(get_db)]
@@ -66,3 +66,29 @@ def require_brand_role(min_role: BrandRole):  # noqa: ANN201 — returns a FastA
 BrandMemberCtx = Annotated[BrandContext, Depends(require_brand_role(BrandRole.CREATOR))]
 BrandManagerCtx = Annotated[BrandContext, Depends(require_brand_role(BrandRole.MANAGER))]
 BrandAdminCtx = Annotated[BrandContext, Depends(require_brand_role(BrandRole.ADMIN))]
+
+
+@dataclass(frozen=True)
+class ContentContext:
+    """Resolved access to one content item (via the owning brand's membership)."""
+
+    content: ContentItem
+    brand: Brand
+    membership: BrandMember
+    user: User
+
+
+def get_content_context(content_id: uuid.UUID, user: CurrentUser, db: DbSession) -> ContentContext:
+    """Authorize access to a content item (SEC-5): membership of the owning
+    brand is required; outsiders and soft-deleted items get 404."""
+    content = db.get(ContentItem, content_id)
+    if content is None or content.deleted_at is not None:
+        raise NotFoundError("Content not found")
+    membership = db.get(BrandMember, (content.brand_id, user.id))
+    if membership is None:
+        raise NotFoundError("Content not found")
+    brand = db.get(Brand, content.brand_id)
+    return ContentContext(content=content, brand=brand, membership=membership, user=user)
+
+
+ContentCtx = Annotated[ContentContext, Depends(get_content_context)]
