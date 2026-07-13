@@ -27,6 +27,10 @@
 
 ---
 
+## Re-scope checkpoint log
+
+- **M7 (A4/A10/A14), 2026-07-13:** No user interviews have been run yet, so the underlying assumptions remain *unvalidated* rather than invalidated. Per the validation doc's decision rule ("build the leanest defensible version, freeze depth until interviews say otherwise"), M7 shipped exactly the thin scope: a transparent priority formula (type weight + 72h urgency ramp) computed at read time and isolated in one pure module so it collapses to a deadline sort by deletion if A10 fails; in-app countdown + escalation only. **A14 carry-forward:** email escalation and continuous (drift-into-window) escalation logging are deferred to M12's scheduler — the same place email lands — with escalation-at-submit logged now. Revisit before any further investment in priority tuning.
+
 ## Sequencing rationale
 
 - **Auth before schema (M2 < M3):** M2 needs only `users` + token tables (created in M2's own migration); M3 then lays down the full domain schema once brand/content design is stable. This keeps M2 demonstrable early, which the trial rubric rewards.

@@ -14,6 +14,7 @@ from app.schemas.content import (
     ContentCreateRequest,
     ContentDetailResponse,
     ContentListResponse,
+    ContentSummaryResponse,
     ContentUpdateRequest,
 )
 from app.services import content_service
@@ -46,7 +47,8 @@ def list_content(
     status_filter: Annotated[ContentStatus | None, Query(alias="status")] = None,
     content_type: Annotated[ContentType | None, Query(alias="type")] = None,
     assigned_to_me: Annotated[bool, Query()] = False,
-    sort: Annotated[str, Query(pattern="^(updated|created|expiry)$")] = "updated",
+    sort: Annotated[str, Query(pattern="^(priority|updated|created|expiry)$")] = "priority",
+    include_expired: Annotated[bool, Query()] = False,
     limit: Annotated[int, Query(ge=1, le=100)] = 20,
     offset: Annotated[int, Query(ge=0)] = 0,
 ) -> ContentListResponse:
@@ -57,9 +59,16 @@ def list_content(
         content_type=content_type,
         assignee_id=ctx.user.id if assigned_to_me else None,
         sort=sort,
+        include_expired=include_expired,
         limit=limit,
         offset=offset,
     )
+
+
+@brand_content_router.get("/escalations", response_model=list[ContentSummaryResponse])
+def list_escalations(ctx: BrandMemberCtx, db: DbSession) -> list[ContentSummaryResponse]:
+    """Trend content nearing expiry that still needs action (FR-TREND-4)."""
+    return content_service.list_escalations(db, ctx.brand.id)
 
 
 @content_router.get("/{content_id}", response_model=ContentDetailResponse)

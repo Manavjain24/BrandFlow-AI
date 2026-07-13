@@ -26,7 +26,7 @@ from app.schemas.workflow import (
     VersionDetailResponse,
     VersionSummaryResponse,
 )
-from app.services import activity, state_machine
+from app.services import activity, priority, state_machine
 
 
 def _now() -> datetime:
@@ -82,6 +82,25 @@ def _snapshot(db: Session, content: ContentItem, actor_id: uuid.UUID) -> Content
     return version
 
 
+def _maybe_log_escalation(db: Session, content: ContentItem, actor_id: uuid.UUID) -> None:
+    """Record an escalation when trend content is submitted already inside the
+    24h window (FR-TREND-4). Items that *drift* into the window while sitting
+    are surfaced live in the UI and logged by the M12 scheduler (the same
+    place email escalation lands, per assumption A14)."""
+    if priority.is_escalated(
+        content.content_type, ContentStatus.IN_REVIEW.value, content.expiry_at, _now()
+    ):
+        activity.record(
+            db,
+            brand_id=content.brand_id,
+            actor_id=actor_id,
+            action="content.escalated",
+            entity_type="content",
+            entity_id=content.id,
+            metadata={"expiry_at": content.expiry_at.isoformat() if content.expiry_at else None},
+        )
+
+
 def perform_transition(
     db: Session, content: ContentItem, membership: BrandMember, data: TransitionRequest
 ) -> ContentItem:
@@ -106,6 +125,7 @@ def perform_transition(
     if to_status == ContentStatus.IN_REVIEW.value:
         _validate_submit(content)
         _snapshot(db, content, membership.user_id)
+        _maybe_log_escalation(db, content, membership.user_id)
         # M8 hooks the AI brand review onto this submission point.
     elif to_status == ContentStatus.SCHEDULED.value:
         if data.scheduled_for is None or _as_utc(data.scheduled_for) <= _now():

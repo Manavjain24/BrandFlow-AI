@@ -15,6 +15,15 @@ export function useContentList(brandId: string, filters: ContentListFilters) {
   });
 }
 
+export function useEscalations(brandId: string) {
+  return useQuery({
+    queryKey: ["brands", brandId, "escalations"],
+    queryFn: () => contentApi.fetchEscalations(brandId),
+    // Escalation is time-sensitive — refresh periodically while viewing.
+    refetchInterval: 60_000,
+  });
+}
+
 export function useContent(contentId: string) {
   return useQuery({
     queryKey: ["content", contentId],

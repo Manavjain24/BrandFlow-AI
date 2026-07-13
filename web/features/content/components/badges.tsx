@@ -45,3 +45,15 @@ const TYPE_LABELS: Record<ContentType, string> = {
 export function TypeBadge({ type }: { type: ContentType }) {
   return <Badge variant="outline">{TYPE_LABELS[type]}</Badge>;
 }
+
+const PRIORITY_EXPLAINER =
+  "Priority = type weight (Trend 50 · Campaign 30 · Evergreen 10) + urgency, " +
+  "which ramps to +50 over the last 72 hours before a deadline.";
+
+export function PriorityBadge({ score }: { score: number }) {
+  return (
+    <Badge variant="outline" title={PRIORITY_EXPLAINER}>
+      <span className="tabular-nums">P{score}</span>
+    </Badge>
+  );
+}

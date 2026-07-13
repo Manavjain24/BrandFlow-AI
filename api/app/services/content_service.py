@@ -1,7 +1,7 @@
 """Content CRUD business rules (FR-CONT-1…7)."""
 
 import uuid
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from typing import BinaryIO
 
 from sqlalchemy import case, func, select
@@ -27,7 +27,7 @@ from app.schemas.content import (
     ContentUpdateRequest,
     _validate_trend_expiry,
 )
-from app.services import activity, state_machine
+from app.services import activity, priority, state_machine
 from app.services.storage import (
     ALLOWED_IMAGE_TYPES,
     StoragePort,
@@ -94,7 +94,10 @@ def _assignees_map(
 
 
 def _summary(
-    content: ContentItem, author_name: str, assignees: list[AssigneeResponse]
+    content: ContentItem,
+    author_name: str,
+    assignees: list[AssigneeResponse],
+    now: datetime,
 ) -> ContentSummaryResponse:
     return ContentSummaryResponse(
         id=content.id,
@@ -107,6 +110,11 @@ def _summary(
         created_at=content.created_at,
         author_name=author_name,
         assignees=assignees,
+        priority_score=priority.priority_score(content.content_type, content.expiry_at, now),
+        is_escalated=priority.is_escalated(
+            content.content_type, content.status, content.expiry_at, now
+        ),
+        is_expired=priority.is_expired(content.content_type, content.expiry_at, now),
     )
 
 
@@ -118,7 +126,7 @@ def to_detail(db: Session, content: ContentItem, membership: BrandMember) -> Con
         .where(MediaAttachment.content_id == content.id)
         .order_by(MediaAttachment.created_at)
     ).all()
-    summary = _summary(content, author.name if author else "Unknown", assignees)
+    summary = _summary(content, author.name if author else "Unknown", assignees, _now())
     return ContentDetailResponse(
         **summary.model_dump(),
         body=content.body,
@@ -347,16 +355,64 @@ def remove_attachment(
 
 # ---------------------------------------------------------------- listing
 
-SORTS = {
-    "updated": (ContentItem.updated_at.desc(),),
-    "created": (ContentItem.created_at.desc(),),
-    "expiry": (
-        # Items with a deadline first, soonest first; NULLs last, portably.
+DEFAULT_SORT = "priority"
+
+_TYPE_WEIGHT_EXPR = case(
+    (ContentItem.content_type == ContentType.TREND.value, priority.TYPE_WEIGHTS["trend"]),
+    (ContentItem.content_type == ContentType.CAMPAIGN.value, priority.TYPE_WEIGHTS["campaign"]),
+    else_=priority.TYPE_WEIGHTS["evergreen"],
+)
+
+
+def _hours_to_expiry_expr(dialect_name: str, now: datetime):
+    """Portable (expiry_at - now) in hours — SQLite julianday vs Postgres epoch."""
+    if dialect_name == "sqlite":
+        return (func.julianday(ContentItem.expiry_at) - func.julianday(now)) * 24.0
+    return func.extract("epoch", ContentItem.expiry_at - now) / 3600.0
+
+
+def _priority_order(dialect_name: str, now: datetime):
+    """SQL mirror of priority.priority_score for correct paginated sorting.
+
+    Kept in lockstep with the pure module by test_priority_sort_matches_scores.
+    """
+    hours = _hours_to_expiry_expr(dialect_name, now)
+    urgency = case(
+        (ContentItem.expiry_at.is_(None), 0.0),
+        (hours >= priority.URGENCY_WINDOW_HOURS, 0.0),
+        (hours <= 0, float(priority.MAX_URGENCY)),
+        else_=priority.MAX_URGENCY * (priority.URGENCY_WINDOW_HOURS - hours)
+        / priority.URGENCY_WINDOW_HOURS,
+    )
+    return _TYPE_WEIGHT_EXPR + urgency
+
+
+def _order_by(sort: str, dialect_name: str, now: datetime):
+    if sort == "updated":
+        return (ContentItem.updated_at.desc(),)
+    if sort == "created":
+        return (ContentItem.created_at.desc(),)
+    if sort == "expiry":
+        return (
+            case((ContentItem.expiry_at.is_(None), 1), else_=0),
+            ContentItem.expiry_at.asc(),
+        )
+    # priority (default): highest score first, deadline as tiebreak.
+    return (
+        _priority_order(dialect_name, now).desc(),
         case((ContentItem.expiry_at.is_(None), 1), else_=0),
         ContentItem.expiry_at.asc(),
-    ),
-}
-DEFAULT_SORT = "updated"
+        ContentItem.updated_at.desc(),
+    )
+
+
+def _expired_condition(now: datetime):
+    """Trend items past expiry and not yet published (FR-TREND-5)."""
+    return (
+        (ContentItem.content_type == ContentType.TREND.value)
+        & (ContentItem.expiry_at < now)
+        & (ContentItem.status != ContentStatus.PUBLISHED.value)
+    )
 
 
 def list_content(
@@ -367,9 +423,13 @@ def list_content(
     content_type: ContentType | None,
     assignee_id: uuid.UUID | None,
     sort: str,
+    include_expired: bool,
     limit: int,
     offset: int,
 ) -> ContentListResponse:
+    now = _now()
+    dialect_name = db.get_bind().dialect.name
+
     conditions = [ContentItem.brand_id == brand_id, ContentItem.deleted_at.is_(None)]
     if status is not None:
         conditions.append(ContentItem.status == status.value)
@@ -381,6 +441,9 @@ def list_content(
                 select(ContentAssignee.content_id).where(ContentAssignee.user_id == assignee_id)
             )
         )
+    # Expired trend content drops out of active queues unless asked for.
+    if not include_expired:
+        conditions.append(~_expired_condition(now))
 
     total = db.scalar(select(func.count()).select_from(ContentItem).where(*conditions)) or 0
 
@@ -388,7 +451,7 @@ def list_content(
         select(ContentItem, User.name)
         .join(User, User.id == ContentItem.created_by)
         .where(*conditions)
-        .order_by(*SORTS.get(sort, SORTS[DEFAULT_SORT]))
+        .order_by(*_order_by(sort, dialect_name, now))
         .limit(limit)
         .offset(offset)
     ).all()
@@ -396,10 +459,40 @@ def list_content(
     assignees = _assignees_map(db, [content.id for content, _ in rows])
     return ContentListResponse(
         items=[
-            _summary(content, author_name, assignees.get(content.id, []))
+            _summary(content, author_name, assignees.get(content.id, []), now)
             for content, author_name in rows
         ],
         total=total,
         limit=limit,
         offset=offset,
     )
+
+
+def list_escalations(db: Session, brand_id: uuid.UUID) -> list[ContentSummaryResponse]:
+    """Trend content in draft/review within 24h of expiry (FR-TREND-4),
+    priority-ordered — the dashboard alert panel's data source."""
+    now = _now()
+    dialect_name = db.get_bind().dialect.name
+    window_end = now + timedelta(hours=priority.ESCALATION_HOURS)
+
+    rows = db.execute(
+        select(ContentItem, User.name)
+        .join(User, User.id == ContentItem.created_by)
+        .where(
+            ContentItem.brand_id == brand_id,
+            ContentItem.deleted_at.is_(None),
+            ContentItem.content_type == ContentType.TREND.value,
+            ContentItem.status.in_(
+                [ContentStatus.DRAFT.value, ContentStatus.IN_REVIEW.value]
+            ),
+            ContentItem.expiry_at.is_not(None),
+            ContentItem.expiry_at <= window_end,
+        )
+        .order_by(*_order_by("priority", dialect_name, now))
+    ).all()
+
+    assignees = _assignees_map(db, [content.id for content, _ in rows])
+    return [
+        _summary(content, author_name, assignees.get(content.id, []), now)
+        for content, author_name in rows
+    ]

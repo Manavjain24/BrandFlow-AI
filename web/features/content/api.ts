@@ -35,6 +35,9 @@ export interface ContentSummary {
   created_at: string;
   author_name: string;
   assignees: Assignee[];
+  priority_score: number;
+  is_escalated: boolean;
+  is_expired: boolean;
 }
 
 export interface ContentDetail extends ContentSummary {
@@ -95,7 +98,8 @@ export interface ContentListFilters {
   status?: ContentStatus;
   type?: ContentType;
   assignedToMe?: boolean;
-  sort?: "updated" | "created" | "expiry";
+  sort?: "priority" | "updated" | "created" | "expiry";
+  includeExpired?: boolean;
   offset?: number;
 }
 
@@ -117,10 +121,14 @@ export function fetchContentList(brandId: string, filters: ContentListFilters) {
   if (filters.type) params.set("type", filters.type);
   if (filters.assignedToMe) params.set("assigned_to_me", "true");
   if (filters.sort) params.set("sort", filters.sort);
+  if (filters.includeExpired) params.set("include_expired", "true");
   params.set("limit", String(PAGE_SIZE));
   params.set("offset", String(filters.offset ?? 0));
   return getJson<ContentList>(`/api/v1/brands/${brandId}/content?${params}`);
 }
+
+export const fetchEscalations = (brandId: string) =>
+  getJson<ContentSummary[]>(`/api/v1/brands/${brandId}/content/escalations`);
 
 export const createContent = (brandId: string, payload: ContentCreatePayload) =>
   postJson<ContentDetail>(`/api/v1/brands/${brandId}/content`, payload);

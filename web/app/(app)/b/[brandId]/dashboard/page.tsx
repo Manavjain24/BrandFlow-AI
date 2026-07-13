@@ -6,6 +6,7 @@ import { useParams } from "next/navigation";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { useBrand } from "@/features/brand";
+import { EscalationPanel } from "@/features/content";
 
 export default function BrandDashboardPage() {
   const { brandId } = useParams<{ brandId: string }>();
@@ -20,6 +21,8 @@ export default function BrandDashboardPage() {
         <Badge variant="secondary">{brand.industry}</Badge>
         <Badge variant="outline">you: {brand.my_role}</Badge>
       </div>
+
+      <EscalationPanel brandId={brand.id} />
 
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         <Card>

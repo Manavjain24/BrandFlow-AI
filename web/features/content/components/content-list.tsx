@@ -8,7 +8,8 @@ import { Skeleton } from "@/components/ui/skeleton";
 
 import type { ContentListFilters, ContentStatus, ContentType } from "../api";
 import { useContentList } from "../hooks";
-import { StatusBadge, TypeBadge } from "./badges";
+import { PriorityBadge, StatusBadge, TypeBadge } from "./badges";
+import { CountdownBadge } from "./countdown-badge";
 
 const STATUSES: ContentStatus[] = [
   "draft",
@@ -35,7 +36,7 @@ function formatDate(iso: string | null): string {
 }
 
 export function ContentList({ brandId }: { brandId: string }) {
-  const [filters, setFilters] = useState<ContentListFilters>({ sort: "updated", offset: 0 });
+  const [filters, setFilters] = useState<ContentListFilters>({ sort: "priority", offset: 0 });
   const { data, isPending, isError, refetch } = useContentList(brandId, filters);
 
   const patchFilters = (patch: Partial<ContentListFilters>) =>
@@ -87,6 +88,7 @@ export function ContentList({ brandId }: { brandId: string }) {
               patchFilters({ sort: e.target.value as ContentListFilters["sort"] })
             }
           >
+            <option value="priority">Priority</option>
             <option value="updated">Last updated</option>
             <option value="created">Newest</option>
             <option value="expiry">Expiry</option>
@@ -99,6 +101,14 @@ export function ContentList({ brandId }: { brandId: string }) {
             onChange={(e) => patchFilters({ assignedToMe: e.target.checked || undefined })}
           />
           Assigned to me
+        </label>
+        <label className="flex items-center gap-1.5 text-sm">
+          <input
+            type="checkbox"
+            checked={filters.includeExpired ?? false}
+            onChange={(e) => patchFilters({ includeExpired: e.target.checked || undefined })}
+          />
+          Show expired
         </label>
       </div>
 
@@ -133,7 +143,9 @@ export function ContentList({ brandId }: { brandId: string }) {
               <li key={item.id}>
                 <Link
                   href={`/b/${brandId}/content/${item.id}`}
-                  className="flex flex-wrap items-center gap-3 px-4 py-3 hover:bg-muted/50"
+                  className={`flex flex-wrap items-center gap-3 px-4 py-3 hover:bg-muted/50 ${
+                    item.is_escalated ? "border-l-2 border-amber-500" : ""
+                  }`}
                 >
                   <div className="min-w-48 flex-1">
                     <p className="text-sm font-medium">{item.title}</p>
@@ -143,12 +155,14 @@ export function ContentList({ brandId }: { brandId: string }) {
                         ` · assigned: ${item.assignees.map((a) => a.name).join(", ")}`}
                     </p>
                   </div>
+                  {item.content_type === "trend" && item.expiry_at ? (
+                    <CountdownBadge expiryAt={item.expiry_at} />
+                  ) : null}
+                  <PriorityBadge score={item.priority_score} />
                   <TypeBadge type={item.content_type} />
                   <StatusBadge status={item.status} />
-                  <span className="w-32 text-right text-xs text-muted-foreground">
-                    {item.expiry_at
-                      ? `expires ${formatDate(item.expiry_at)}`
-                      : `updated ${formatDate(item.updated_at)}`}
+                  <span className="w-28 text-right text-xs text-muted-foreground">
+                    updated {formatDate(item.updated_at)}
                   </span>
                 </Link>
               </li>

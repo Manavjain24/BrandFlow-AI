@@ -72,6 +72,10 @@ class ContentSummaryResponse(BaseModel):
     created_at: datetime
     author_name: str
     assignees: list[AssigneeResponse]
+    # Trend priority (FR-TREND-2/3/4/5), computed at read time.
+    priority_score: int
+    is_escalated: bool
+    is_expired: bool
 
 
 class ContentDetailResponse(ContentSummaryResponse):

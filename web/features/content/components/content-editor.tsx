@@ -22,6 +22,7 @@ import {
 import { contentFormSchema, expiryToIso, isoToLocal, type ContentFormInput } from "../schemas";
 import { TypeBadge } from "./badges";
 import { CommentsPanel } from "./comments-panel";
+import { CountdownBadge } from "./countdown-badge";
 import { HistoryPanel } from "./history-panel";
 import { VersionsPanel } from "./versions-panel";
 import { WorkflowCard } from "./workflow-card";
@@ -181,9 +182,21 @@ export function ContentEditor({ brandId, content }: { brandId: string; content: 
 
       <aside className="flex flex-col gap-4">
         <WorkflowCard brandId={brandId} content={content} />
-        <p className="px-1 text-xs text-muted-foreground">
-          <TypeBadge type={content.content_type} /> · by {content.author_name}
-        </p>
+        <div className="flex flex-wrap items-center gap-2 px-1 text-xs text-muted-foreground">
+          <TypeBadge type={content.content_type} />
+          {content.content_type === "trend" && content.expiry_at ? (
+            <CountdownBadge expiryAt={content.expiry_at} />
+          ) : null}
+          <span>· by {content.author_name}</span>
+        </div>
+        {content.is_escalated ? (
+          <p
+            role="status"
+            className="rounded-md bg-amber-100 px-3 py-2 text-xs text-amber-900 dark:bg-amber-950 dark:text-amber-200"
+          >
+            ⏳ This trend piece is within 24 hours of expiry and still unresolved — prioritize it.
+          </p>
+        ) : null}
 
         <Card>
           <CardHeader>
