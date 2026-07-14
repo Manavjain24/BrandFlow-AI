@@ -18,6 +18,8 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // Playwright specs have their own tsconfig/runtime.
+    "e2e/**",
   ]),
 ]);
 

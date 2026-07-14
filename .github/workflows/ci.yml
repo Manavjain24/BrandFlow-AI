@@ -41,4 +41,43 @@ jobs:
           cache-dependency-path: api/requirements-dev.txt
       - run: pip install -r requirements-dev.txt
       - run: ruff check .
-      - run: pytest
+      - run: pytest --cov=app --cov-report=term-missing
+
+  e2e:
+    name: E2E (critical journey · axe a11y)
+    runs-on: ubuntu-latest
+    needs: [web, api]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.14"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      # API: install, migrate a scratch SQLite DB, serve on :8000
+      - name: Start API
+        working-directory: api
+        env:
+          DATABASE_URL: sqlite:///./e2e.db
+        run: |
+          pip install -r requirements-dev.txt
+          alembic upgrade head
+          nohup uvicorn app.main:app --port 8000 > api.log 2>&1 &
+          for i in $(seq 1 30); do curl -sf http://localhost:8000/health && break; sleep 1; done
+      # Web: build and serve on :3000, proxying to the API
+      - name: Start web
+        working-directory: web
+        env:
+          API_URL: http://localhost:8000
+        run: |
+          npm ci
+          npx playwright install --with-deps chromium
+          npm run build
+          nohup npm run start > web.log 2>&1 &
+          for i in $(seq 1 30); do curl -sf http://localhost:3000/login && break; sleep 1; done
+      - name: Run critical-journey E2E
+        working-directory: web
+        run: npm run e2e
