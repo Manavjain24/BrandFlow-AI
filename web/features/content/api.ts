@@ -81,6 +81,38 @@ export interface Comment {
   created_at: string;
 }
 
+export type AIReviewStatus = "pending" | "complete" | "failed";
+
+export interface AIReviewScores {
+  brand_consistency: number | null;
+  originality: number | null;
+  tone_match: number | null;
+  readability: number | null;
+  cta_quality: number | null;
+  audience_match: number | null;
+}
+
+export interface AIReviewFinding {
+  type: string;
+  value?: string;
+  message: string;
+  severity: string;
+  source: string;
+}
+
+export interface AIReview {
+  id: string;
+  content_version_id: string;
+  status: AIReviewStatus;
+  scores: AIReviewScores;
+  findings: AIReviewFinding[];
+  suggestions: string[];
+  model: string | null;
+  error: string | null;
+  created_at: string;
+  completed_at: string | null;
+}
+
 export interface TransitionPayload {
   to_status: ContentStatus;
   note?: string;
@@ -170,3 +202,9 @@ export const fetchComments = (contentId: string) =>
 
 export const addComment = (contentId: string, body: string) =>
   postJson<Comment>(`/api/v1/content/${contentId}/comments`, { body });
+
+export const fetchAIReview = (contentId: string) =>
+  getJson<AIReview>(`/api/v1/content/${contentId}/ai-review`);
+
+export const retryAIReview = (contentId: string) =>
+  postJson<AIReview>(`/api/v1/content/${contentId}/ai-review/retry`);

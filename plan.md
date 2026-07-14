@@ -29,6 +29,8 @@
 
 ## Re-scope checkpoint log
 
+- **M8 (A6/A7), 2026-07-14:** Assumptions unvalidated (no interviews yet) → shipped the leanest defensible AI review per the decision rule. The load-bearing value is the **deterministic layer** (forbidden-word hits, missing-CTA flag, Flesch readability) which always runs and persists even when the LLM fails; the six subjective scores are **advisory only and never gate approval** (FR-AI-3, the A6 guardrail). Findings are rendered *before* and as prominently as the score gauges (A7 — concrete flags over numbers). Provider sits behind an interface (Mock default, Claude adapter optional); if interviews invalidate A6, minimal path is to drop the LLM scores and keep the deterministic checks — no rework of callers. Advisory guarantee is enforced structurally: run_review catches every provider exception and cannot roll back the submit transition.
+
 - **M7 (A4/A10/A14), 2026-07-13:** No user interviews have been run yet, so the underlying assumptions remain *unvalidated* rather than invalidated. Per the validation doc's decision rule ("build the leanest defensible version, freeze depth until interviews say otherwise"), M7 shipped exactly the thin scope: a transparent priority formula (type weight + 72h urgency ramp) computed at read time and isolated in one pure module so it collapses to a deadline sort by deletion if A10 fails; in-app countdown + escalation only. **A14 carry-forward:** email escalation and continuous (drift-into-window) escalation logging are deferred to M12's scheduler — the same place email lands — with escalation-at-submit logged now. Revisit before any further investment in priority tuning.
 
 ## Sequencing rationale

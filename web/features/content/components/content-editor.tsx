@@ -20,6 +20,7 @@ import {
   useUploadAttachment,
 } from "../hooks";
 import { contentFormSchema, expiryToIso, isoToLocal, type ContentFormInput } from "../schemas";
+import { AIReviewPanel } from "./ai-review-panel";
 import { TypeBadge } from "./badges";
 import { CommentsPanel } from "./comments-panel";
 import { CountdownBadge } from "./countdown-badge";
@@ -303,6 +304,7 @@ export function ContentEditor({ brandId, content }: { brandId: string; content: 
           </CardContent>
         </Card>
 
+        <AIReviewPanel contentId={content.id} status={content.status} />
         <HistoryPanel contentId={content.id} />
         <VersionsPanel contentId={content.id} />
 

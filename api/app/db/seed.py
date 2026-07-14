@@ -18,6 +18,7 @@ from sqlalchemy.orm import Session
 
 from app.core.security import hash_password
 from app.db.session import SessionLocal
+from app.services import ai_review
 from app.models import (
     ActivityLog,
     ApprovalEvent,
@@ -111,6 +112,9 @@ def _content(db: Session, brand: Brand, author_id: uuid.UUID, *, title: str,
     )
     version.created_at = created
     db.add(version)
+    db.flush()
+    # Advisory AI review on the snapshot (mock provider — deterministic).
+    ai_review.run_review(db, brand.id, version)
     _log(db, brand.id, author_id, "content.created", "content", item.id, created)
     return item
 

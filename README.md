@@ -15,8 +15,9 @@ Content approval workflows for marketing teams: centralized feedback, trend dead
 | M4 — Brand workspace (profile, members & roles, invitations, switcher) | ✅ Approved |
 | M5 — Content CRUD (editor with autosave, media, assignment, filtered list) | ✅ Approved |
 | M6 — Approval workflow (state machine, versions, history, comments) | ✅ Approved |
-| M7 — Trend priority (formula, countdown, escalation, expiry) | 🔍 In review |
-| M8–M13 | ⏳ Gated, in order (see [plan.md](plan.md)) |
+| M7 — Trend priority (formula, countdown, escalation, expiry) | ✅ Approved |
+| M8 — AI brand review (advisory scores, deterministic checks, graceful degradation) | 🔍 In review |
+| M9–M13 | ⏳ Gated, in order (see [plan.md](plan.md)) |
 
 ## Documentation
 

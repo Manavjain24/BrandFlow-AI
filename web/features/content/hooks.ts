@@ -153,6 +153,26 @@ export function useComments(contentId: string) {
   });
 }
 
+export function useAIReview(contentId: string, enabled: boolean) {
+  return useQuery({
+    queryKey: ["content", contentId, "ai-review"],
+    queryFn: () => contentApi.fetchAIReview(contentId),
+    enabled,
+    // A 404 (never reviewed) is expected before first submit — don't hammer it.
+    retry: false,
+  });
+}
+
+export function useRetryAIReview(contentId: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: () => contentApi.retryAIReview(contentId),
+    onSuccess: (review) => {
+      queryClient.setQueryData(["content", contentId, "ai-review"], review);
+    },
+  });
+}
+
 /** Optimistic (NFR-6): the comment appears instantly and rolls back on error. */
 export function useAddComment(contentId: string) {
   const queryClient = useQueryClient();

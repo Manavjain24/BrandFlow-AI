@@ -26,7 +26,7 @@ from app.schemas.workflow import (
     VersionDetailResponse,
     VersionSummaryResponse,
 )
-from app.services import activity, priority, state_machine
+from app.services import activity, ai_review, priority, state_machine
 
 
 def _now() -> datetime:
@@ -124,9 +124,11 @@ def perform_transition(
     # Target-specific requirements and effects.
     if to_status == ContentStatus.IN_REVIEW.value:
         _validate_submit(content)
-        _snapshot(db, content, membership.user_id)
+        version = _snapshot(db, content, membership.user_id)
         _maybe_log_escalation(db, content, membership.user_id)
-        # M8 hooks the AI brand review onto this submission point.
+        # Advisory AI review (FR-AI-1) — never blocks; run_review swallows all
+        # provider errors so a failure here cannot roll back the transition.
+        ai_review.run_review(db, content.brand_id, version)
     elif to_status == ContentStatus.SCHEDULED.value:
         if data.scheduled_for is None or _as_utc(data.scheduled_for) <= _now():
             raise AppError("Scheduling requires a future date and time")

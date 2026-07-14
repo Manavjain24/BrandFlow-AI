@@ -35,6 +35,10 @@ class Settings(BaseSettings):
     media_root: str = "./media"
     media_token_expire_minutes: int = 15
 
+    # AI brand review (FR-AI-*). "mock" (default) needs no external API;
+    # "claude" uses the Anthropic API and requires ANTHROPIC_API_KEY.
+    ai_provider: str = "mock"
+
     @property
     def cors_origins_list(self) -> list[str]:
         return [origin.strip() for origin in self.cors_origins.split(",") if origin.strip()]

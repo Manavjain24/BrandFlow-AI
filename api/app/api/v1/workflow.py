@@ -1,8 +1,10 @@
 import uuid
 
-from fastapi import APIRouter, status
+from fastapi import APIRouter, Request, status
 
 from app.api.deps import ContentCtx, DbSession
+from app.core.rate_limit import limiter
+from app.schemas.ai_review import AIReviewResponse
 from app.schemas.content import ContentDetailResponse
 from app.schemas.workflow import (
     ApprovalEventResponse,
@@ -12,7 +14,9 @@ from app.schemas.workflow import (
     VersionDetailResponse,
     VersionSummaryResponse,
 )
-from app.services import content_service, workflow_service
+from app.services import ai_review, content_service, workflow_service
+
+AI_REVIEW_RETRY_LIMIT = "10/minute"
 
 router = APIRouter(prefix="/content", tags=["workflow"])
 
@@ -41,6 +45,28 @@ def version_detail(
     version_id: uuid.UUID, ctx: ContentCtx, db: DbSession
 ) -> VersionDetailResponse:
     return workflow_service.get_version(db, ctx.content.id, version_id)
+
+
+@router.get("/{content_id}/ai-review", response_model=AIReviewResponse)
+def ai_review_latest(ctx: ContentCtx, db: DbSession) -> AIReviewResponse:
+    """Advisory brand review for the content's latest version (FR-AI-1)."""
+    return ai_review.get_review_for_content(db, ctx.content.id)
+
+
+@router.get(
+    "/{content_id}/versions/{version_id}/ai-review", response_model=AIReviewResponse
+)
+def ai_review_for_version(
+    version_id: uuid.UUID, ctx: ContentCtx, db: DbSession
+) -> AIReviewResponse:
+    return ai_review.get_review_for_version(db, ctx.content.id, version_id)
+
+
+@router.post("/{content_id}/ai-review/retry", response_model=AIReviewResponse)
+@limiter.limit(AI_REVIEW_RETRY_LIMIT)
+def ai_review_retry(request: Request, ctx: ContentCtx, db: DbSession) -> AIReviewResponse:
+    """Re-run the advisory review for the latest version (SEC-3 rate-limited)."""
+    return ai_review.retry_review(db, ctx.content.brand_id, ctx.content.id)
 
 
 @router.get("/{content_id}/comments", response_model=list[CommentResponse])
