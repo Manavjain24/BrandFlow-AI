@@ -93,6 +93,27 @@ def _assignees_map(
     return result
 
 
+def to_summaries(
+    db: Session, contents: list[ContentItem], now: datetime | None = None
+) -> list[ContentSummaryResponse]:
+    """Batch-build list rows for a set of content items (author + assignees +
+    priority/escalation), reused by the dashboard and analytics."""
+    if not contents:
+        return []
+    now = now or _now()
+    author_ids = {content.created_by for content in contents}
+    authors = {
+        user.id: user.name
+        for user in db.scalars(select(User).where(User.id.in_(author_ids)))
+    }
+    assignees = _assignees_map(db, [content.id for content in contents])
+    return [
+        _summary(content, authors.get(content.created_by, "Unknown"),
+                 assignees.get(content.id, []), now)
+        for content in contents
+    ]
+
+
 def _summary(
     content: ContentItem,
     author_name: str,

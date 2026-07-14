@@ -18,7 +18,6 @@ from sqlalchemy.orm import Session
 
 from app.core.security import hash_password
 from app.db.session import SessionLocal
-from app.services import ai_review
 from app.models import (
     ActivityLog,
     ApprovalEvent,
@@ -30,6 +29,7 @@ from app.models import (
     User,
 )
 from app.models.enums import BrandRole, ContentStatus, ContentType
+from app.services import ai_review
 
 DEMO_PASSWORD = "demo-pass-123"  # noqa: S105 — seed credential, documented in README
 
