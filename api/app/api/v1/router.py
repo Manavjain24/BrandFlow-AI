@@ -1,5 +1,6 @@
 from fastapi import APIRouter
 
+from app.api.v1.analytics import router as analytics_router
 from app.api.v1.auth import router as auth_router
 from app.api.v1.brands import router as brands_router
 from app.api.v1.content import brand_content_router, content_router, media_router
@@ -14,6 +15,4 @@ api_router.include_router(content_router)
 api_router.include_router(media_router)
 api_router.include_router(workflow_router)
 api_router.include_router(dashboard_router)
-
-# Feature routers are mounted here per milestone:
-#   M10: analytics, activity log
+api_router.include_router(analytics_router)

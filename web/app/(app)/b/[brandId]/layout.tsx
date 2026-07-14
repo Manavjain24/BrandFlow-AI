@@ -8,12 +8,16 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { useAuth } from "@/features/auth";
 import { rememberBrand, useBrand } from "@/features/brand";
 
-const TABS = [
+const BASE_TABS = [
   ["dashboard", "Dashboard"],
   ["content", "Content"],
+  ["analytics", "Analytics"],
   ["team", "Team"],
   ["settings", "Settings"],
 ] as const;
+
+// Activity log is manager/admin only (FR-LOG-2).
+const MANAGER_TAB = ["activity", "Activity"] as const;
 
 /** Brand-scoped shell: everything below /b/[brandId] belongs to one brand. */
 export default function BrandLayout({ children }: { children: ReactNode }) {
@@ -49,11 +53,14 @@ export default function BrandLayout({ children }: { children: ReactNode }) {
     );
   }
 
+  const isManager = brand.my_role === "admin" || brand.my_role === "manager";
+  const tabs = isManager ? [...BASE_TABS, MANAGER_TAB] : BASE_TABS;
+
   return (
     <div className="flex flex-1 flex-col">
       <nav aria-label="Brand sections" className="border-b px-6">
         <ul className="flex gap-1">
-          {TABS.map(([segment, label]) => {
+          {tabs.map(([segment, label]) => {
             const href = `/b/${brandId}/${segment}`;
             const active = pathname.startsWith(href);
             return (

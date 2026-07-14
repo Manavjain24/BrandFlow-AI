@@ -17,8 +17,9 @@ Content approval workflows for marketing teams: centralized feedback, trend dead
 | M6 — Approval workflow (state machine, versions, history, comments) | ✅ Approved |
 | M7 — Trend priority (formula, countdown, escalation, expiry) | ✅ Approved |
 | M8 — AI brand review (advisory scores, deterministic checks, graceful degradation) | ✅ Approved |
-| M9 — Dashboard (role-aware queue, KPIs, escalations, brand scores) | 🔍 In review |
-| M10–M13 | ⏳ Gated, in order (see [plan.md](plan.md)) |
+| M9 — Dashboard (role-aware queue, KPIs, escalations, brand scores) | ✅ Approved |
+| M10 — Analytics (approval time, bottlenecks, revisions, publishing speed, trend on-time) + activity log | 🔍 In review |
+| M11–M13 | ⏳ Gated, in order (see [plan.md](plan.md)) |
 
 ## Documentation
 

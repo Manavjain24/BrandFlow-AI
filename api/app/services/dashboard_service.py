@@ -11,11 +11,11 @@ from datetime import UTC, datetime, timedelta
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from app.models import AIReview, ApprovalEvent, BrandMember, ContentItem, ContentVersion
+from app.models import AIReview, BrandMember, ContentItem, ContentVersion
 from app.models.enums import AIReviewStatus, ContentStatus, ContentType
 from app.schemas.content import ContentSummaryResponse
 from app.schemas.dashboard import DashboardResponse
-from app.services import content_service, priority
+from app.services import analytics_service, content_service, priority
 
 WINDOW_DAYS = 30
 LIST_LIMIT = 20
@@ -103,34 +103,11 @@ def _my_work(
 
 
 def _avg_approval_time_hours(db: Session, brand_id: uuid.UUID, now: datetime) -> float | None:
-    """First submit → first approval, averaged over items approved in-window.
-    Computed in Python from the event stream (fine at MVP volume; M10 optimizes)."""
+    """Rolling-30-day average, delegated to the analytics service so the
+    dashboard and analytics page always report the same figure."""
     cutoff = now - timedelta(days=WINDOW_DAYS)
-    events = db.scalars(
-        select(ApprovalEvent)
-        .where(ApprovalEvent.brand_id == brand_id)
-        .order_by(ApprovalEvent.id)
-    ).all()
-
-    by_content: dict[uuid.UUID, list[ApprovalEvent]] = {}
-    for event in events:
-        by_content.setdefault(event.content_id, []).append(event)
-
-    deltas: list[float] = []
-    for content_events in by_content.values():
-        submitted = next(
-            (e for e in content_events if e.to_status == ContentStatus.IN_REVIEW.value), None
-        )
-        approved = next(
-            (e for e in content_events if e.to_status == ContentStatus.APPROVED.value), None
-        )
-        if submitted and approved and _as_utc(approved.created_at) >= cutoff:
-            hours = (_as_utc(approved.created_at) - _as_utc(submitted.created_at)).total_seconds()
-            deltas.append(hours / 3600)
-
-    if not deltas:
-        return None
-    return round(sum(deltas) / len(deltas), 1)
+    average, _count = analytics_service.average_approval_time_hours(db, brand_id, cutoff)
+    return average
 
 
 def _ai_kpis(db: Session, brand_id: uuid.UUID, now: datetime) -> tuple[int, int | None, int | None]:
