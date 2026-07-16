@@ -17,7 +17,15 @@ services:
         value: 3.13.4
       - key: ENVIRONMENT
         value: production
+      - key: JWT_SECRET
+        generateValue: true # Render generates a strong secret (SEC-2/7)
       - key: DATABASE_URL
         sync: false # set in Render dashboard from Supabase (SEC-7)
       - key: CORS_ORIGINS
-        sync: false # the Vercel production URL
+        sync: false # the Vercel production URL, e.g. https://brandflow.vercel.app
+      - key: FRONTEND_URL
+        sync: false # same Vercel URL; used for password-reset links
+      - key: AI_PROVIDER
+        value: mock # switch to "claude" once ANTHROPIC_API_KEY is set
+      - key: ANTHROPIC_API_KEY
+        sync: false # only required when AI_PROVIDER=claude

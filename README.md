@@ -19,8 +19,9 @@ Content approval workflows for marketing teams: centralized feedback, trend dead
 | M8 — AI brand review (advisory scores, deterministic checks, graceful degradation) | ✅ Approved |
 | M9 — Dashboard (role-aware queue, KPIs, escalations, brand scores) | ✅ Approved |
 | M10 — Analytics (approval time, bottlenecks, revisions, publishing speed, trend on-time) + activity log | ✅ Approved |
-| M11 — Testing (unit + API + E2E critical journey, axe a11y, 90% coverage) | 🔍 In review |
-| M12–M13 | ⏳ Gated, in order (see [plan.md](plan.md)) |
+| M11 — Testing (unit + API + E2E critical journey, axe a11y, 90% coverage) | ✅ Approved |
+| M12 — Deployment (Render/Vercel config, security headers, migrate-on-deploy, SEC audit) | 🔍 In review |
+| M13 — Documentation | ⏳ Gated (see [plan.md](plan.md)) |
 
 ## Documentation
 
