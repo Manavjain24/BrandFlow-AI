@@ -20,10 +20,23 @@ Content approval workflows for marketing teams: centralized feedback, trend dead
 | M9 — Dashboard (role-aware queue, KPIs, escalations, brand scores) | ✅ Approved |
 | M10 — Analytics (approval time, bottlenecks, revisions, publishing speed, trend on-time) + activity log | ✅ Approved |
 | M11 — Testing (unit + API + E2E critical journey, axe a11y, 90% coverage) | ✅ Approved |
-| M12 — Deployment (Render/Vercel config, security headers, migrate-on-deploy, SEC audit) | 🔍 In review |
-| M13 — Documentation | ⏳ Gated (see [plan.md](plan.md)) |
+| M12 — Deployment (Render/Vercel config, security headers, migrate-on-deploy, SEC audit) | ✅ Approved |
+| M13 — Documentation (guides, API reference, OpenAPI export) | 🔍 In review |
 
 ## Documentation
+
+**Developer & operator guides** ([`docs/`](docs)):
+
+| Doc | Purpose |
+|---|---|
+| [docs/API.md](docs/API.md) | Endpoint reference, auth model, error envelope |
+| [docs/openapi.json](docs/openapi.json) | Machine-readable OpenAPI spec |
+| [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md) | Supabase → Render → Vercel, step by step |
+| [docs/ENVIRONMENT.md](docs/ENVIRONMENT.md) | Every environment variable |
+| [docs/CONTRIBUTING.md](docs/CONTRIBUTING.md) | Setup, project shape, checks, DB changes |
+| [SECURITY.md](SECURITY.md) | SEC-1…8 audit and hardening |
+
+**Product & design docs** (the M0 specification set):
 
 | Doc | Purpose |
 |---|---|
@@ -32,7 +45,7 @@ Content approval workflows for marketing teams: centralized feedback, trend dead
 | [acceptance_criteria.md](acceptance_criteria.md) | Given/When/Then criteria per requirement |
 | [plan.md](plan.md) | Milestone plan M0–M13 with exit gates |
 | [architecture.md](architecture.md) | System architecture and ADRs |
-| [database_design.md](database_design.md) | ER model, tables, migration strategy |
+| [database_design.md](database_design.md) | ER diagram, tables, migration strategy |
 
 ## Repository layout
 
@@ -92,18 +105,19 @@ App: http://localhost:3000 — the landing page shows a live **API status** badg
 | `web/` | `npm run typecheck` | `tsc --noEmit`, strict mode |
 | `web/` | `npm run build` | Production build |
 | `api/` | `ruff check .` | Lint |
-| `api/` | `pytest` | Tests |
+| `api/` | `pytest` | Tests (162; add `--cov=app` for coverage) |
+| `web/` | `npm run e2e` | Playwright critical journey + axe a11y (needs both servers up) |
 
-CI runs all of the above on every push/PR ([.github/workflows/ci.yml](.github/workflows/ci.yml)).
+CI runs all of the above on every push/PR ([.github/workflows/ci.yml](.github/workflows/ci.yml)), including a dedicated E2E job.
 
-## Deployment (skeleton)
+## Deployment
 
-- **API → Render:** [render.yaml](render.yaml) blueprint — connect the repo in Render, set `DATABASE_URL` (Supabase pooled connection string) and `CORS_ORIGINS` (the Vercel URL) in the dashboard.
-- **Web → Vercel:** import the repo, set *Root Directory* to `web`, add env var `NEXT_PUBLIC_API_URL` (the Render URL).
-- **Database → Supabase:** create a project; the connection string is used from M3 onward.
+Full step-by-step guide: **[docs/DEPLOYMENT.md](docs/DEPLOYMENT.md)**. In short:
 
-A full deployment guide is an M12/M13 deliverable.
+- **Database → Supabase:** create a project; use the *pooled* connection string.
+- **API → Render:** [render.yaml](render.yaml) blueprint — set `DATABASE_URL`, `CORS_ORIGINS`, and `FRONTEND_URL` in the dashboard (`JWT_SECRET` is auto-generated). Migrations run on deploy via `alembic upgrade head`.
+- **Web → Vercel:** import the repo, set *Root Directory* to `web`, add the server-side env var `API_URL` (the Render URL). The Next.js rewrite proxies API calls, so no API host is exposed to the browser (ADR-9).
 
 ## Environment variables
 
-Every variable is documented in [`web/.env.example`](web/.env.example) and [`api/.env.example`](api/.env.example). Secrets are only ever provided via environment (SEC-7).
+Full reference: **[docs/ENVIRONMENT.md](docs/ENVIRONMENT.md)**. Templates live in [`web/.env.example`](web/.env.example) and [`api/.env.example`](api/.env.example); secrets are only ever provided via environment (SEC-7).
