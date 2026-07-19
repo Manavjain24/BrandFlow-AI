@@ -11,7 +11,7 @@ from datetime import UTC, datetime, timedelta
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from app.models import AIReview, BrandMember, ContentItem, ContentVersion
+from app.models import AIReview, BrandMember, ContentAssignee, ContentItem, ContentVersion
 from app.models.enums import AIReviewStatus, ContentStatus, ContentType
 from app.schemas.content import ContentSummaryResponse
 from app.schemas.dashboard import DashboardResponse
@@ -23,10 +23,6 @@ LIST_LIMIT = 20
 
 def _now() -> datetime:
     return datetime.now(UTC)
-
-
-def _as_utc(value: datetime) -> datetime:
-    return value if value.tzinfo else value.replace(tzinfo=UTC)
 
 
 def _by_priority(rows: list[ContentItem], now: datetime) -> list[ContentItem]:
@@ -85,8 +81,6 @@ def _recent_published(
 def _my_work(
     db: Session, brand_id: uuid.UUID, user_id: uuid.UUID, now: datetime
 ) -> list[ContentSummaryResponse]:
-    from app.models import ContentAssignee
-
     rows = db.scalars(
         select(ContentItem)
         .where(

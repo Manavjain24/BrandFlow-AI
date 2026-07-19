@@ -1,5 +1,6 @@
 "use client";
 
+import { Hourglass } from "lucide-react";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useEffect, useRef, useState } from "react";
 import { useForm } from "react-hook-form";
@@ -193,9 +194,10 @@ export function ContentEditor({ brandId, content }: { brandId: string; content: 
         {content.is_escalated ? (
           <p
             role="status"
-            className="rounded-md bg-amber-100 px-3 py-2 text-xs text-amber-900 dark:bg-amber-950 dark:text-amber-200"
+            className="flex items-start gap-1.5 rounded-md bg-amber-100 px-3 py-2 text-xs text-amber-900 dark:bg-amber-950 dark:text-amber-200"
           >
-            ⏳ This trend piece is within 24 hours of expiry and still unresolved — prioritize it.
+            <Hourglass aria-hidden className="mt-0.5 size-3.5 shrink-0" />
+            This trend piece is within 24 hours of expiry and still unresolved — prioritize it.
           </p>
         ) : null}
 

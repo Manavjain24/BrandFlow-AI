@@ -1,5 +1,6 @@
 "use client";
 
+import { ChevronDown } from "lucide-react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 
@@ -28,7 +29,7 @@ export function BrandSwitcher() {
   return (
     <DropdownMenu>
       <DropdownMenuTrigger render={<Button variant="outline" size="sm" />}>
-        {active?.name ?? "Select brand"} <span aria-hidden>▾</span>
+        {active?.name ?? "Select brand"} <ChevronDown aria-hidden className="size-3.5" />
       </DropdownMenuTrigger>
       <DropdownMenuContent align="start">
         {brands.map((brand) => (

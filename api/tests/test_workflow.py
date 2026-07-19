@@ -331,3 +331,43 @@ def test_comments_thread(client: TestClient, db_session: Session) -> None:
         headers=_auth(outsider),
     )
     assert denied.status_code == 404
+
+
+# ---------------------------------------------------------------- concurrency
+
+def test_stale_transition_loses_the_race(client: TestClient, db_session: Session) -> None:
+    """Two reviewers act on the same item: the second write must 409, not
+    silently duplicate or contradict the first (compare-and-swap on status)."""
+    import uuid as uuid_mod
+
+    from app.models import BrandMember, ContentItem
+    from app.schemas.workflow import TransitionRequest
+    from app.services import workflow_service
+
+    brand_id, _admin, manager, creator = _team(client)
+    item = _create(client, brand_id, creator)
+    _move(client, item["id"], creator, "in_review")
+
+    content = db_session.get(ContentItem, uuid_mod.UUID(item["id"]))
+    membership = db_session.get(
+        BrandMember, (uuid_mod.UUID(brand_id), uuid_mod.UUID(manager["id"]))
+    )
+
+    # Reviewer B wins the race: the row moves to rejected underneath us...
+    from sqlalchemy import update
+
+    db_session.execute(
+        update(ContentItem)
+        .where(ContentItem.id == content.id)
+        .values(status="rejected")
+        .execution_options(synchronize_session=False)
+    )
+    # ...while reviewer A still holds the stale in_review read.
+    content.status = "in_review"
+
+    from app.core.errors import ConflictError
+
+    with pytest.raises(ConflictError):
+        workflow_service.perform_transition(
+            db_session, content, membership, TransitionRequest(to_status="approved")
+        )

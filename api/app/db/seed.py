@@ -113,7 +113,7 @@ def _content(db: Session, brand: Brand, author_id: uuid.UUID, *, title: str,
     version.created_at = created
     db.add(version)
     db.flush()
-    # Advisory AI review on the snapshot (mock provider — deterministic).
+    # Advisory AI review on the snapshot (heuristic provider — deterministic).
     ai_review.run_review(db, brand.id, version)
     _log(db, brand.id, author_id, "content.created", "content", item.id, created)
     return item

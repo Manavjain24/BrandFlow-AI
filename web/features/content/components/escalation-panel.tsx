@@ -1,5 +1,6 @@
 "use client";
 
+import { Hourglass } from "lucide-react";
 import Link from "next/link";
 
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -20,7 +21,8 @@ export function EscalationPanel({ brandId }: { brandId: string }) {
     <Card className="border-amber-500/60">
       <CardHeader>
         <CardTitle className="flex items-center gap-2 text-base">
-          <span aria-hidden>⏳</span> Trend deadlines need attention
+          <Hourglass aria-hidden className="size-4 text-amber-600" /> Trend deadlines need
+          attention
         </CardTitle>
         <CardDescription>
           {data.length} trend {data.length === 1 ? "piece is" : "pieces are"} unresolved within 24

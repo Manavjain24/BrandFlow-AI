@@ -4,24 +4,20 @@ Content approval workflows for marketing teams: centralized feedback, trend dead
 
 **Value proposition:** publish better content faster while protecting brand identity — not produce more content.
 
-## Status
+## What's here
 
-| Milestone | State |
-|---|---|
-| M0 — Requirements, planning, architecture, database design | ✅ Approved |
-| M1 — Project setup | ✅ Approved |
-| M2 — Authentication (signup, login, JWT + rotating refresh cookie, forgot password, rate limiting) | ✅ Approved |
-| M3 — Database (full domain schema, migrations, demo seed) | ✅ Approved |
-| M4 — Brand workspace (profile, members & roles, invitations, switcher) | ✅ Approved |
-| M5 — Content CRUD (editor with autosave, media, assignment, filtered list) | ✅ Approved |
-| M6 — Approval workflow (state machine, versions, history, comments) | ✅ Approved |
-| M7 — Trend priority (formula, countdown, escalation, expiry) | ✅ Approved |
-| M8 — AI brand review (advisory scores, deterministic checks, graceful degradation) | ✅ Approved |
-| M9 — Dashboard (role-aware queue, KPIs, escalations, brand scores) | ✅ Approved |
-| M10 — Analytics (approval time, bottlenecks, revisions, publishing speed, trend on-time) + activity log | ✅ Approved |
-| M11 — Testing (unit + API + E2E critical journey, axe a11y, 90% coverage) | ✅ Approved |
-| M12 — Deployment (Render/Vercel config, security headers, migrate-on-deploy, SEC audit) | ✅ Approved |
-| M13 — Documentation (guides, API reference, OpenAPI export) | 🔍 In review |
+Auth with rotating refresh sessions and per-brand roles; brand workspaces with
+structured guardrails (forbidden words, preferred CTAs); content CRUD with
+media and assignment; a server-enforced approval state machine with version
+snapshots, history, and comments; deadline-aware trend prioritization with
+escalation; an advisory AI brand review that degrades gracefully; a role-aware
+dashboard; analytics computed from the approval-event stream; and a full
+activity log. 162 API tests, a Playwright critical-journey E2E with axe
+accessibility checks, ~90% backend coverage.
+
+Built in 13 gated milestones, each reviewed before the next began — the plan,
+exit gates, and per-milestone scope decisions are in [plan.md](plan.md), and
+every commit on `main` maps to one milestone.
 
 ## Documentation
 

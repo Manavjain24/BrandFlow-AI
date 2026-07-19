@@ -35,9 +35,10 @@ class Settings(BaseSettings):
     media_root: str = "./media"
     media_token_expire_minutes: int = 15
 
-    # AI brand review (FR-AI-*). "mock" (default) needs no external API;
-    # "claude" uses the Anthropic API and requires ANTHROPIC_API_KEY.
-    ai_provider: str = "mock"
+    # AI brand review (FR-AI-*). "heuristic" (default) is deterministic and
+    # needs no external API; "claude" uses the Anthropic API and requires
+    # ANTHROPIC_API_KEY. Unknown values fall back to the heuristic.
+    ai_provider: str = "heuristic"
 
     @property
     def cors_origins_list(self) -> list[str]:
@@ -48,9 +49,21 @@ class Settings(BaseSettings):
         return self.environment == "production"
 
     def validate_production_secrets(self) -> None:
-        """Refuse to boot production with the development JWT secret (SEC-7)."""
-        if self.is_production and self.jwt_secret == _DEV_JWT_SECRET:
+        """Fail fast on unsafe production configuration (SEC-7).
+
+        Both cases are silent-footgun defaults: the dev JWT secret would make
+        every token forgeable, and the SQLite fallback would put the database
+        on the host's ephemeral disk — wiped on every redeploy.
+        """
+        if not self.is_production:
+            return
+        if self.jwt_secret == _DEV_JWT_SECRET:
             raise RuntimeError("JWT_SECRET must be set to a strong value in production")
+        if self.database_url.startswith("sqlite"):
+            raise RuntimeError(
+                "DATABASE_URL points at SQLite in production — set the PostgreSQL "
+                "connection string (data on ephemeral disk is lost on redeploy)"
+            )
 
 
 settings = Settings()

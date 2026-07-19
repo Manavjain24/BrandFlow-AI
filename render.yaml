@@ -26,6 +26,6 @@ services:
       - key: FRONTEND_URL
         sync: false # same Vercel URL; used for password-reset links
       - key: AI_PROVIDER
-        value: mock # switch to "claude" once ANTHROPIC_API_KEY is set
+        value: heuristic # switch to "claude" once ANTHROPIC_API_KEY is set
       - key: ANTHROPIC_API_KEY
         sync: false # only required when AI_PROVIDER=claude

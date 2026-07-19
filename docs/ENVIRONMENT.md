@@ -18,7 +18,7 @@ local SQLite `*.db` are git-ignored.
 | `REFRESH_TOKEN_EXPIRE_DAYS` | no | `14` | Refresh-token lifetime |
 | `PASSWORD_RESET_EXPIRE_MINUTES` | no | `30` | Reset-token lifetime |
 | `RATE_LIMIT_ENABLED` | no | `true` | SEC-3; disabled only inside tests |
-| `AI_PROVIDER` | no | `mock` | `mock` (deterministic, no key) or `claude` (Anthropic API) |
+| `AI_PROVIDER` | no | `heuristic` | `heuristic` (deterministic, no key) or `claude` (Anthropic API) |
 | `ANTHROPIC_API_KEY` | if `claude` | — | Required only when `AI_PROVIDER=claude` |
 | `MEDIA_ROOT` | no | `./media` | Local media directory (dev) |
 

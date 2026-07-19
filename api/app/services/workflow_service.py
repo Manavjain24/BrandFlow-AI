@@ -5,7 +5,7 @@ in the same transaction as the update (ADR-7) — the analytics spine."""
 import uuid
 from datetime import UTC, datetime
 
-from sqlalchemy import func, select
+from sqlalchemy import func, select, update
 from sqlalchemy.orm import Session
 
 from app.core.errors import AppError, ConflictError, ForbiddenError, NotFoundError
@@ -121,6 +121,21 @@ def perform_transition(
     if rule.requires_note and note is None:
         raise AppError("A note explaining the decision is required")
 
+    # Compare-and-swap on the status column: two reviewers acting on the same
+    # item at once must not both "win" (e.g. approve + reject, or a duplicated
+    # approval event). Whoever loses the race gets a 409 and a fresh view.
+    claimed = db.execute(
+        update(ContentItem)
+        .where(ContentItem.id == content.id, ContentItem.status == from_status)
+        .values(status=to_status)
+    ).rowcount
+    if claimed == 0:
+        db.expire(content)
+        raise ConflictError(
+            "This content was just updated by someone else — refresh and try again"
+        )
+    content.status = to_status  # keep the ORM instance in sync with the UPDATE
+
     # Target-specific requirements and effects.
     if to_status == ContentStatus.IN_REVIEW.value:
         _validate_submit(content)
@@ -136,7 +151,6 @@ def perform_transition(
     elif to_status == ContentStatus.PUBLISHED.value:
         content.published_at = _now()
 
-    content.status = to_status
     db.add(
         ApprovalEvent(
             content_id=content.id,

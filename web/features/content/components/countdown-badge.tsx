@@ -1,5 +1,6 @@
 "use client";
 
+import { AlertTriangle, Clock, Hourglass } from "lucide-react";
 import { useEffect, useState } from "react";
 
 import { Badge } from "@/components/ui/badge";
@@ -36,9 +37,11 @@ export function CountdownBadge({ expiryAt }: { expiryAt: string }) {
       ? "bg-amber-100 text-amber-900 dark:bg-amber-950 dark:text-amber-200"
       : "bg-muted text-muted-foreground";
 
+  const Icon = expired ? AlertTriangle : escalated ? Hourglass : Clock;
+
   return (
     <Badge className={className}>
-      <span aria-hidden>{expired ? "⚠ " : escalated ? "⏳ " : "⏱ "}</span>
+      <Icon aria-hidden className="size-3" />
       {formatRemaining(remaining)}
     </Badge>
   );

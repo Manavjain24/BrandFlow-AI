@@ -70,11 +70,6 @@ def can_delete(content: ContentItem, membership: BrandMember) -> bool:
     )
 
 
-def _require(condition: bool, error: AppError) -> None:
-    if not condition:
-        raise error
-
-
 # ---------------------------------------------------------------- responses
 
 def _assignees_map(
@@ -209,14 +204,10 @@ def create_content(
 def update_content(
     db: Session, content: ContentItem, membership: BrandMember, data: ContentUpdateRequest
 ) -> ContentItem:
-    _require(
-        content.status in EDITABLE_STATUSES,
-        ConflictError("Content can only be edited in draft or revision-requested state"),
-    )
-    _require(
-        can_edit(content, membership),
-        ForbiddenError("Only the author or a manager can edit this content"),
-    )
+    if content.status not in EDITABLE_STATUSES:
+        raise ConflictError("Content can only be edited in draft or revision-requested state")
+    if not can_edit(content, membership):
+        raise ForbiddenError("Only the author or a manager can edit this content")
 
     changes = data.model_dump(exclude_unset=True)
     for field, value in changes.items():
@@ -244,10 +235,8 @@ def update_content(
 
 
 def soft_delete(db: Session, content: ContentItem, membership: BrandMember) -> None:
-    _require(
-        can_delete(content, membership),
-        ForbiddenError("You cannot delete this content"),
-    )
+    if not can_delete(content, membership):
+        raise ForbiddenError("You cannot delete this content")
     content.deleted_at = _now()
     activity.record(
         db,
@@ -263,10 +252,8 @@ def soft_delete(db: Session, content: ContentItem, membership: BrandMember) -> N
 def set_assignees(
     db: Session, content: ContentItem, membership: BrandMember, user_ids: list[uuid.UUID]
 ) -> None:
-    _require(
-        can_edit(content, membership) or membership.role != BrandRole.CREATOR.value,
-        ForbiddenError("Only the author or a manager can assign this content"),
-    )
+    if not can_edit(content, membership) and membership.role == BrandRole.CREATOR.value:
+        raise ForbiddenError("Only the author or a manager can assign this content")
     # Every assignee must be a member of the brand.
     member_ids = set(
         db.scalars(
@@ -274,7 +261,8 @@ def set_assignees(
         ).all()
     )
     unknown = [str(uid) for uid in user_ids if uid not in member_ids]
-    _require(not unknown, ConflictError(f"Not brand members: {', '.join(unknown)}"))
+    if unknown:
+        raise ConflictError(f"Not brand members: {', '.join(unknown)}")
 
     existing = db.scalars(
         select(ContentAssignee).where(ContentAssignee.content_id == content.id)
@@ -315,10 +303,8 @@ def add_attachment(
     size_bytes: int,
     stream: BinaryIO,
 ) -> MediaAttachment:
-    _require(
-        can_edit(content, membership),
-        ForbiddenError("Only the author or a manager can attach media"),
-    )
+    if not can_edit(content, membership):
+        raise ForbiddenError("Only the author or a manager can attach media")
     if mime_type not in ALLOWED_IMAGE_TYPES:
         raise UnsupportedMediaError("Only jpg, png, webp, and gif images are allowed")
     if size_bytes > MAX_ATTACHMENT_BYTES:
@@ -358,10 +344,8 @@ def remove_attachment(
     attachment = db.get(MediaAttachment, attachment_id)
     if attachment is None or attachment.content_id != content.id:
         raise NotFoundError("Attachment not found")
-    _require(
-        can_edit(content, membership),
-        ForbiddenError("Only the author or a manager can remove media"),
-    )
+    if not can_edit(content, membership):
+        raise ForbiddenError("Only the author or a manager can remove media")
     storage.delete(attachment.storage_path)
     db.delete(attachment)
     activity.record(

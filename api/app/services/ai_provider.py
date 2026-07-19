@@ -1,9 +1,13 @@
 """AI review provider interface (FR-AI-1/4, architecture.md ADR-5).
 
 The provider produces the five subjective 0–100 scores and improvement
-suggestions. It sits behind an interface with a deterministic Mock as the
-default so dev, tests, and the demo run with no external API or key. A real
-Claude adapter is selected only when explicitly configured.
+suggestions. Two implementations:
+
+- HeuristicProvider (default): deterministic scoring from the brand's own
+  signals. Not a test double — it is the shipped fallback, so dev, tests,
+  CI, and the demo all run with no external API or key, and it stays the
+  floor if the Claude adapter is ever unavailable.
+- ClaudeAIProvider: the real LLM adapter, selected only when AI_PROVIDER=claude.
 
 Readability is NOT produced here — it is computed deterministically in
 ai_review.py so it survives provider failure (FR-AI-2/3).
@@ -44,11 +48,12 @@ def _forbidden_hits(text: str, brand: Brand) -> int:
     return sum(1 for word in brand.forbidden_words if word.lower() in lowered)
 
 
-class MockAIProvider:
-    """Deterministic pseudo-scoring — stable per content, reflects the brand's
-    own signals so the demo looks plausible and tests are repeatable."""
+class HeuristicProvider:
+    """Deterministic scoring — stable per content, driven by the brand's own
+    signals (forbidden words, CTA presence) so results are explainable and
+    tests are repeatable."""
 
-    name = "mock"
+    name = "heuristic"
 
     def score(self, brand: Brand, title: str, body: str) -> AIProviderResult:
         seed = int(
@@ -83,7 +88,7 @@ class MockAIProvider:
             cta_quality=cta_quality,
             audience_match=band(5),
             suggestions=suggestions[:5],
-            model="mock-heuristic-v1",
+            model="heuristic-v1",
         )
 
 
@@ -158,9 +163,11 @@ class ClaudeAIProvider:
 
 
 def _build_default_provider() -> AIProvider:
+    # Anything other than the explicit opt-in falls back to the heuristic —
+    # a typo in AI_PROVIDER should degrade to the safe default, not crash.
     if settings.ai_provider == "claude":
         return ClaudeAIProvider()
-    return MockAIProvider()
+    return HeuristicProvider()
 
 
 active_provider: AIProvider = _build_default_provider()

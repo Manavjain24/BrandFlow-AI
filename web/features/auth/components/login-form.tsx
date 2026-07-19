@@ -35,6 +35,11 @@ export function LoginForm() {
               Sign up
             </Link>
           </span>
+          <span className="text-xs">
+            Exploring? Try the seeded demo:{" "}
+            <code className="rounded bg-muted px-1">manager@brandflow.demo</code> /{" "}
+            <code className="rounded bg-muted px-1">demo-pass-123</code>
+          </span>
         </>
       }
     >
